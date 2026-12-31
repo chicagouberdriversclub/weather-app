@@ -87,7 +87,7 @@ function App(){
     </form>
     <form onSubmit={e=>e.preventDefault()}>
       <label htmlFor="city">City, State</label>
-      <div className="search"><input id="city" value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/><button type="button" disabled={loading||!query.trim()} onClick={async()=>{if(suggestions[0]){pickCity(suggestions[0])}else{await searchCity(query)}}}>{loading?'Loading…':'Get Weather'}</button></div>
+      <div className="search"><input id="city" value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/><button type="button" disabled={loading||!query.trim()} onClick={async()=>{let list=suggestions;if(!list.length){try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);const d=await r.json();list=d.results||[]}catch{}}if(list[0])pickCity(list[0]);else setError('City not found. Try city name only, like Paris.')}}>{loading?'Loading…':'Get Weather'}</button></div>
       {suggestions.length>0 && <div className="recent">{suggestions.map(c=><button type="button" key={c.id} onClick={()=>pickCity(c)}>{c.name}, {c.admin1?c.admin1+', ':''}{c.country}</button>)}</div>}
     </form>
     {recent.length>0 && <div className="recent">{recent.map(z=><button key={z} onClick={()=>load(z)}>{z}</button>)}</div>}
