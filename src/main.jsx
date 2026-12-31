@@ -83,7 +83,7 @@ function App(){
     <header><h1>Weather by ZIP or City</h1><p>Enter any U.S. ZIP code, or type any city in the world, for current weather and the outlook ahead.</p></header>
     <form onSubmit={e=>{e.preventDefault();load(zip)}}>
       <label htmlFor="zip">ZIP code</label>
-      <div className="search"><input id="zip" onFocus={e=>e.target.select()} inputMode="numeric" maxLength="5" value={zip} onChange={e=>setZip(e.target.value.replace(/\D/g,''))} placeholder="60619"/><button disabled={loading}>{loading?'Loading…':'Get Weather'}</button></div>
+      <div className="search"><input id="zip" onFocus={()=>setZip('')} inputMode="numeric" maxLength="5" value={zip} onChange={e=>setZip(e.target.value.replace(/\D/g,''))} placeholder="60619"/><button disabled={loading}>{loading?'Loading…':'Get Weather'}</button></div>
     </form>
     <form onSubmit={e=>e.preventDefault()}>
       <label htmlFor="city">City, State</label>
