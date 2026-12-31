@@ -22,6 +22,8 @@ function App(){
   const [recent,setRecent]=useState(()=>JSON.parse(localStorage.getItem('weatherRecent')||'[]'))
   const [loading,setLoading]=useState(false)
   const [error,setError]=useState('')
+  const [query,setQuery]=useState('')
+  const [suggestions,setSuggestions]=useState([])
 
   async function load(z){
     const clean=z.trim()
@@ -31,25 +33,47 @@ function App(){
       const geoRes=await fetch(`https://api.zippopotam.us/us/${clean}`)
       if(!geoRes.ok) throw new Error('ZIP code not found.')
       const geo=await geoRes.json(); const p=geo.places[0]
-      const pointRes=await fetch(`https://api.weather.gov/points/${p.latitude},${p.longitude}`)
+      await loadCoords(p.latitude,p.longitude,{zip:clean,city:p['place name'],state:p['state abbreviation']})
+      setZip(clean); localStorage.setItem('weatherZip',clean)
+      const next=[clean,...recent.filter(x=>x!==clean)].slice(0,6); setRecent(next); localStorage.setItem('weatherRecent',JSON.stringify(next))
+    }catch(e){setError(e.message||'Could not load weather.')}finally{setLoading(false)}
+  }
+  async function loadCoords(lat,lon,label){
+      const pointRes=await fetch(`https://api.weather.gov/points/${lat},${lon}`)
       if(!pointRes.ok) throw new Error('National Weather Service did not answer for that ZIP.')
       const point=await pointRes.json()
       const [hourRes,dayRes]=await Promise.all([fetch(point.properties.forecastHourly),fetch(point.properties.forecast)])
       if(!hourRes.ok||!dayRes.ok) throw new Error('Forecast could not be loaded.')
       const hourData=await hourRes.json(); const dayData=await dayRes.json()
-      setPlace({zip:clean,city:p['place name'],state:p['state abbreviation']})
+      setPlace(label)
       setHourly(hourData.properties.periods); setDaily(dayData.properties.periods)
-      setZip(clean); localStorage.setItem('weatherZip',clean)
-      const next=[clean,...recent.filter(x=>x!==clean)].slice(0,6); setRecent(next); localStorage.setItem('weatherRecent',JSON.stringify(next))
-    }catch(e){setError(e.message||'Could not load weather.')}finally{setLoading(false)}
+  }
+  async function searchCity(q){
+    setQuery(q)
+    if(q.trim().length<2 || /^\d+$/.test(q.trim())){setSuggestions([]);return}
+    try{
+      const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`)
+      const d=await r.json()
+      setSuggestions((d.results||[]).filter(x=>x.country_code==='US'))
+    }catch{setSuggestions([])}
+  }
+  async function pickCity(c){
+    setSuggestions([]); setQuery(`${c.name}, ${c.admin1||''}`); setLoading(true); setError('')
+    try{ await loadCoords(c.latitude,c.longitude,{zip:'',city:c.name,state:c.admin1||''}) }
+    catch(e){setError(e.message||'Could not load weather.')} finally{setLoading(false)}
   }
   useEffect(()=>{load(zip)},[])
   const current=hourly[0]
   return <main>
-    <header><h1>Weather by ZIP</h1><p>Enter any U.S. ZIP code for current weather, hourly forecast, and the outlook ahead.</p></header>
+    <header><h1>Weather by ZIP or City</h1><p>Enter any U.S. ZIP code, or type a city and state, for current weather and the outlook ahead.</p></header>
     <form onSubmit={e=>{e.preventDefault();load(zip)}}>
       <label htmlFor="zip">ZIP code</label>
       <div className="search"><input id="zip" inputMode="numeric" maxLength="5" value={zip} onChange={e=>setZip(e.target.value.replace(/\D/g,''))} placeholder="60619"/><button disabled={loading}>{loading?'Loading…':'Get Weather'}</button></div>
+    </form>
+    <form onSubmit={e=>e.preventDefault()}>
+      <label htmlFor="city">City, State</label>
+      <div className="search"><input id="city" value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/></div>
+      {suggestions.length>0 && <div className="recent">{suggestions.map(c=><button type="button" key={c.id} onClick={()=>pickCity(c)}>{c.name}, {c.admin1}</button>)}</div>}
     </form>
     {recent.length>0 && <div className="recent">{recent.map(z=><button key={z} onClick={()=>load(z)}>{z}</button>)}</div>}
     {error && <p className="error">{error}</p>}
@@ -67,7 +91,7 @@ function App(){
       </section>
       <section><h2>Next 12 hours</h2><div className="hours">{hourly.slice(0,12).map(p=><article key={p.startTime}><span>{new Date(p.startTime).toLocaleTimeString([], {hour:'numeric'})}</span><strong>{iconFor(p.shortForecast)}</strong><b>{p.temperature}°</b><small>{precip(p)}% precip.</small></article>)}</div></section>
       <section><h2>Forecast</h2><div className="days">{daily.map(p=><article key={p.startTime}><div><b>{p.name}</b><span>{p.shortForecast}</span></div><strong>{iconFor(p.shortForecast)}</strong><div className="range">{p.temperature}°{p.temperatureUnit}</div><div>{precip(p)}% precip.</div></article>)}</div></section>
-      <footer>Forecast: National Weather Service (weather.gov). ZIP lookup: Zippopotam.us.</footer>
+      <footer>Forecast: National Weather Service (weather.gov). ZIP lookup: Zippopotam.us. City lookup: Open-Meteo.</footer>
     </>}
   </main>
 }
