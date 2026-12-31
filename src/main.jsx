@@ -72,7 +72,7 @@ function App(){
     </form>
     <form onSubmit={e=>e.preventDefault()}>
       <label htmlFor="city">City, State</label>
-      <div className="search"><input id="city" value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/></div>
+      <div className="search"><input id="city" value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/><button type="button" disabled={loading||!query.trim()} onClick={async()=>{if(suggestions[0]){pickCity(suggestions[0])}else{await searchCity(query)}}}>{loading?'Loading…':'Get Weather'}</button></div>
       {suggestions.length>0 && <div className="recent">{suggestions.map(c=><button type="button" key={c.id} onClick={()=>pickCity(c)}>{c.name}, {c.admin1}</button>)}</div>}
     </form>
     {recent.length>0 && <div className="recent">{recent.map(z=><button key={z} onClick={()=>load(z)}>{z}</button>)}</div>}
