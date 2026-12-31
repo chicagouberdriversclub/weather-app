@@ -83,11 +83,11 @@ function App(){
     <header><h1>Weather by ZIP or City</h1><p>Enter any U.S. ZIP code, or type any city in the world, for current weather and the outlook ahead.</p></header>
     <form onSubmit={e=>{e.preventDefault();load(zip)}}>
       <label htmlFor="zip">ZIP code</label>
-      <div className="search"><input id="zip" inputMode="numeric" maxLength="5" value={zip} onChange={e=>setZip(e.target.value.replace(/\D/g,''))} placeholder="60619"/><button disabled={loading}>{loading?'Loading…':'Get Weather'}</button></div>
+      <div className="search"><input id="zip" onFocus={e=>e.target.select()} inputMode="numeric" maxLength="5" value={zip} onChange={e=>setZip(e.target.value.replace(/\D/g,''))} placeholder="60619"/><button disabled={loading}>{loading?'Loading…':'Get Weather'}</button></div>
     </form>
     <form onSubmit={e=>e.preventDefault()}>
       <label htmlFor="city">City, State</label>
-      <div className="search"><input id="city" value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/><button type="button" disabled={loading||!query.trim()} onClick={async()=>{let list=suggestions;if(!list.length){try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);const d=await r.json();list=d.results||[]}catch{}}if(list[0])pickCity(list[0]);else setError('City not found. Try city name only, like Paris.')}}>{loading?'Loading…':'Get Weather'}</button></div>
+      <div className="search"><input id="city" onFocus={()=>{setQuery('');setSuggestions([])}} value={query} onChange={e=>searchCity(e.target.value)} placeholder="Chicago, Illinois" autoComplete="off"/><button type="button" disabled={loading||!query.trim()} onClick={async()=>{let list=suggestions;if(!list.length){try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);const d=await r.json();list=d.results||[]}catch{}}if(list[0])pickCity(list[0]);else setError('City not found. Try city name only, like Paris.')}}>{loading?'Loading…':'Get Weather'}</button></div>
       {suggestions.length>0 && <div className="recent">{suggestions.map(c=><button type="button" key={c.id} onClick={()=>pickCity(c)}>{c.name}, {c.admin1?c.admin1+', ':''}{c.country}</button>)}</div>}
     </form>
     {recent.length>0 && <div className="recent">{recent.map(z=><button key={z} onClick={()=>load(z)}>{z}</button>)}</div>}
